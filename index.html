@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1B1F16"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Diário Dai"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1B1F16"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Diário Dai"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Diário Dai Calisthenics</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -282,15 +282,25 @@ window.claude.use=(f=>async n=>{if(!idb)idb=await _o();return f(n)})(window.clau
 window.addEventListener("DOMContentLoaded",()=>{
  const w=document.createElement("div");
  w.style.cssText="max-width:1300px;margin:24px auto;padding:0 16px calc(24px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap;align-items:center;font:13px var(--f-ui)";
- w.innerHTML='<span style="color:var(--mut)">Os dados ficam só neste aparelho.</span><button class="btn sm" id="bk_x" type="button">Exportar backup</button><button class="btn sm" id="bk_i" type="button">Importar backup</button><input id="bk_f" type="file" accept="application/json" hidden>';
+ w.innerHTML='<span style="color:var(--mut)">Os dados ficam só neste aparelho.</span><button class="btn sm" id="bk_x" type="button">Exportar backup</button><button class="btn sm" id="bk_i" type="button">Importar backup</button><button class="btn sm" id="bk_p" type="button">Colar backup</button><input id="bk_f" type="file" accept="application/json" hidden>';
  document.body.appendChild(w);
  w.querySelector("#bk_x").onclick=async()=>{const o={v:1,t:Date.now()};for(const c of COLS)o[c]=Object.fromEntries((await all(c)).map(r=>[r.id,r.data]));o.assets=Object.fromEntries((await all("assets")).map(r=>[r.id,r.data]));
   const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:"application/json"}));a.download="diario-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+ async function doImport(o){
+  if(!o||typeof o!="object"||!COLS.some(c=>o[c]))throw new Error("x");
+  if(!confirm("Importar estes dados? Registros com o mesmo código serão substituídos."))return;
+  for(const c of COLS.concat(["assets"]))for(const[k,v]of Object.entries(o[c]||{})){await req(tx(c,"readwrite").put(v,k));if(c=="assets")cache.set(k,v)}
+  for(const c of COLS)await fire(c);
+  alert("Dados importados.");
+ }
  w.querySelector("#bk_i").onclick=()=>w.querySelector("#bk_f").click();
  w.querySelector("#bk_f").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
-  try{const o=JSON.parse(await f.text());if(!confirm("Importar este backup? Registros com o mesmo código serão substituídos."))return;
-   for(const c of COLS.concat(["assets"]))for(const[k,v]of Object.entries(o[c]||{})){await req(tx(c,"readwrite").put(v,k));if(c=="assets")cache.set(k,v)}
-   for(const c of COLS)await fire(c);alert("Backup importado.")}catch(x){alert("Arquivo de backup inválido.")}}
+  try{await doImport(JSON.parse(await f.text()))}catch(x){alert("Arquivo de backup inválido.")}};
+ w.querySelector("#bk_p").onclick=async()=>{let t="";
+  try{t=await navigator.clipboard.readText()}catch(e){}
+  if(!t||t.trim()[0]!="{")t=prompt("Cole aqui os dados copiados do diário antigo:")||"";
+  if(!t)return;
+  try{await doImport(JSON.parse(t))}catch(x){alert("Os dados colados não são um backup válido.")}};
 });
 })();
 </script>
@@ -791,5 +801,4 @@ render();
 })();
 </script>
 
-<script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))</script>
-</body></html>
+</body></html><script>if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))</script>
